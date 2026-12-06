@@ -63,7 +63,7 @@ samples/AudioDiagnostics/ - the physical-device diagnostics application
 
     Both configurations build ARM64 and x64. Release runs the workload's normal
     trimming / AOT pipeline. APKs land under samples/AudioDiagnostics/bin/
-    <configuration>/net10.0-android36.1/; the development-signed APK is for
+    <configuration>/net11.0-android37.1/; the development-signed APK is for
     local testing only, never store publication.
 
   PREREQUISITES (installed by YOU - nothing here installs anything)

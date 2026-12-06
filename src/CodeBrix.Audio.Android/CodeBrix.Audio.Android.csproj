@@ -12,7 +12,7 @@
 
       * AllowUnsafeBlocks is required by the native interop: the audio callback is an
         unmanaged function pointer, and the sample buffers are spans over native memory.
-      * The target framework is net10.0-android36.1, not net10.0. This is a platform
+      * The target framework is net11.0-android37.1, not net10.0. This is a platform
         package and can only be referenced by an Android application project; the test
         project therefore cannot ProjectReference it (see MAINTAINER-README.txt, "TESTING").
 
@@ -22,7 +22,7 @@
   -->
 
   <PropertyGroup>
-    <TargetFramework>net10.0-android36.1</TargetFramework>
+    <TargetFramework>net11.0-android37.1</TargetFramework>
     <SupportedOSPlatformVersion>33.0</SupportedOSPlatformVersion>
     <AssemblyName>CodeBrix.Audio.Android</AssemblyName>
     <RootNamespace>CodeBrix.Audio.Android</RootNamespace>
@@ -109,7 +109,7 @@
     <!-- THE ONE PLACE the Core version lives. It must be a PUBLISHED version on nuget.org whenever this
          package is published; the test csproj carries the same number (the sample consumes the packed
          Android package and gets Core transitively). -->
-    <PackageReference Include="CodeBrix.Audio.Core.MitLicenseForever" Version="1.0.312.48" />
+    <PackageReference Include="CodeBrix.Audio.Core.MitLicenseForever" Version="1.0.340.1106" />
   </ItemGroup>
 
   <ItemGroup>

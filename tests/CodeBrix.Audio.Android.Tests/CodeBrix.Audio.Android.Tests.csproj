@@ -3,7 +3,7 @@
   <!--
     HOST tests - they run on the development machine, not on Android.
 
-    The library targets net10.0-android36.1, which a desktop test project cannot reference,
+    The library targets net11.0-android37.1, which a desktop test project cannot reference,
     so there is no ProjectReference here. Instead this project:
       * compiles the platform-independent library source files it tests - the Android-free
         files under Internal/ listed below - as linked files (they are internal; the link
@@ -30,12 +30,12 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="xunit.v3" Version="4.0.2" />
-    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.248.1071" />
+    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.335.145" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- The same Core pin as the library csproj; raise both together. -->
-    <PackageReference Include="CodeBrix.Audio.Core.MitLicenseForever" Version="1.0.312.48" />
+    <PackageReference Include="CodeBrix.Audio.Core.MitLicenseForever" Version="1.0.340.1106" />
     <Compile Include="..\..\src\CodeBrix.Audio.Android\Internal\AndroidCaptureDeviceBase.cs" Link="Internal\AndroidCaptureDeviceBase.cs" />
     <Compile Include="..\..\src\CodeBrix.Audio.Android\Internal\AndroidDeviceInfos.cs" Link="Internal\AndroidDeviceInfos.cs" />
     <Compile Include="..\..\src\CodeBrix.Audio.Android\Internal\AssetStamp.cs" Link="Internal\AssetStamp.cs" />

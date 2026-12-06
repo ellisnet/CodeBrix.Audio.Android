@@ -906,7 +906,7 @@ AudioDemo.csproj:
 
     <Project Sdk="Microsoft.NET.Sdk">
       <PropertyGroup>
-        <TargetFramework>net10.0-android36.1</TargetFramework>
+        <TargetFramework>net11.0-android37.1</TargetFramework>
         <SupportedOSPlatformVersion>33.0</SupportedOSPlatformVersion>
         <OutputType>Exe</OutputType>
         <ApplicationId>com.example.audiodemo</ApplicationId>
@@ -970,7 +970,7 @@ about audio latency, routing or capture is meaningful on an emulator.
 
 BUILD CONFIGURATION AND MEASUREMENT
 ===================================
-The compile target and minimum device OS are different: net10.0-android36.1
+The compile target and minimum device OS are different: net11.0-android37.1
 needs the matching Android SDK platform installed even when running on API 33.
 Use the SDK and JDK supported by your .NET Android workload. Missing generated
 Java types can indicate a compile-platform mismatch, not an audio failure.

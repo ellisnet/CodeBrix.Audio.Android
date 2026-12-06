@@ -18,7 +18,7 @@ This repository produces exactly one NuGet package:
   CodeBrix.Audio.Android.ApacheLicenseForever
       Assembly:      CodeBrix.Audio.Android
       Project:       src/CodeBrix.Audio.Android/CodeBrix.Audio.Android.csproj
-      Target:        net10.0-android36.1, SupportedOSPlatformVersion 33.0
+      Target:        net11.0-android37.1, SupportedOSPlatformVersion 33.0
       Native:        libcodebrix_miniaudio.so for arm64-v8a and x86_64, packed
                      in the package's AAR under jni/<abi>/
       License:       Apache-2.0
@@ -263,7 +263,7 @@ what xunit.v3 4.x expects; without it `dotnet test` falls back to the VSTest
 bridge, which fails on the .NET 10 SDK. The file pins no SDK version. Keep it.
 
 Why the test project looks the way it does:
-  - It targets net10.0. The library targets net10.0-android36.1, and a desktop
+  - It targets net10.0. The library targets net11.0-android37.1, and a desktop
     project cannot ProjectReference an Android-targeted one, so there is no
     project reference and no InternalsVisibleTo. The platform-independent
     library sources it tests - the Android-free files under Internal/ that
