@@ -10,6 +10,7 @@ using CodeBrix.Audio.Engine.Backends.MiniAudio;
 using CodeBrix.Audio.Engine.Structs;
 using global::Android.Content;
 using global::Android.Content.PM;
+using global::Android.Hardware.Usb;
 using global::Android.Media;
 using global::Android.Media.Projection;
 using global::Android.OS;
@@ -192,11 +193,39 @@ public sealed class AndroidAudioEngine : AudioEngine
         }
     }
     // Every entry but the synthetic "System default" carries OsDeviceId = AudioDeviceInfo.getId()
-    // in decimal, with OsDeviceIdBackend "android" (see AndroidDeviceInfos).
+    // in decimal, with OsDeviceIdBackend "android", its Transport, and for USB devices the USB identity
+    // (see AndroidDeviceInfos, which also leaves out the devices an application cannot open).
     private DeviceInfo[] Enumerate(GetDevicesTargets targets) =>
         [AndroidDeviceInfos.SystemDefault(),
-         .. (_manager.GetDevices(targets) ?? []).Select(d =>
-             AndroidDeviceInfos.ForDevice(d.Id, d.ProductName?.ToString() ?? d.Type.ToString()))];
+         .. AndroidDeviceInfos.ForDevices(
+             (_manager.GetDevices(targets) ?? []).Select(d => new AndroidAudioDeviceEntry(
+                 d.Id, (int)d.Type, d.ProductName?.ToString() ?? string.Empty, d.Address ?? string.Empty)),
+             AttachedUsbDevices())];
+
+    // The attached USB devices, for the USB identity of USB audio entries. Listing them needs no
+    // permission; the serial number is read only for a device the application already has permission
+    // for (Android refuses it otherwise), so it is empty for the rest.
+    private AndroidUsbDeviceEntry[] AttachedUsbDevices()
+    {
+        if (_context.PackageManager?.HasSystemFeature(PackageManager.FeatureUsbHost) != true) return [];
+        if (_context.GetSystemService(Context.UsbService) is not UsbManager usb || usb.DeviceList is not { } list) return [];
+        var result = new List<AndroidUsbDeviceEntry>();
+        foreach (var device in list.Values)
+        {
+            bool isAudio = false;
+            for (int i = 0; i < device.InterfaceCount; ++i)
+                isAudio |= device.GetInterface(i).InterfaceClass == UsbClass.Audio;
+            string serial = string.Empty;
+            if (usb.HasPermission(device))
+            {
+                try { serial = device.SerialNumber ?? string.Empty; }
+                catch (Java.Lang.SecurityException) { }
+            }
+            result.Add(new AndroidUsbDeviceEntry((ushort)device.VendorId, (ushort)device.ProductId,
+                device.ProductName ?? string.Empty, serial, isAudio));
+        }
+        return [.. result];
+    }
 
     internal void EnsureRecordPermission()
     {
@@ -262,7 +291,12 @@ public sealed class AndroidAudioEngine : AudioEngine
         _timer.Dispose();
         _manager.UnregisterAudioDeviceCallback(_watcher);
         foreach (var device in devices) device.Dispose();
-        _watcher.Dispose(); _handler.Dispose();
+        // The watcher is NOT disposed. Registering it posts an initial OnAudioDevicesAdded to the main
+        // looper, and unregistering does not withdraw a notice already posted, so an engine disposed in the
+        // same main-thread step that created it still receives one. Had the watcher been disposed, Android
+        // would reach a callback with no managed object behind it, and the binding's fallback recurses until
+        // the stack overflows. Left alive, it ignores the notice (the engine is closing) and is collected.
+        _handler.Dispose();
     }
     private sealed class DeviceWatcher(AndroidAudioEngine engine) : AudioDeviceCallback
     {

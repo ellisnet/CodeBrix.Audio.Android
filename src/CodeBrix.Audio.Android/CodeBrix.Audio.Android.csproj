@@ -91,7 +91,7 @@
     <Product>CodeBrix.Audio.Android</Product>
     <Title>CodeBrix.Audio.Android</Title>
     <Authors>Jeremy Ellis</Authors>
-    <Description>The Android platform package for CodeBrix.Audio: device playback and capture through Android's native low-latency audio path, native WAV, MP3, FLAC and Ogg Vorbis codecs, audio-focus and device-change helpers, MIDI 1.0 ports, and one-call extraction of packaged sample libraries out of the APK, for .NET 10 Android applications on API level 33 and newer, ARM64 and x64. Reference it alongside CodeBrix.Audio.Core, and every existing CodeBrix.Audio playback, mixing, synthesis, effects and file API works on Android unchanged.</Description>
+    <Description>The Android platform package for CodeBrix.Audio: device playback and capture through Android's native low-latency audio path, native WAV, MP3, FLAC and Ogg Vorbis codecs, audio-focus and device-change helpers, MIDI 1.0 ports, and one-call extraction of packaged sample libraries out of the APK, for .NET 11 Android applications on API level 33 and newer, ARM64 and x64. Reference it alongside CodeBrix.Audio.Core, and every existing CodeBrix.Audio playback, mixing, synthesis, effects and file API works on Android unchanged.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/ellisnet/CodeBrix.Audio.Android</PackageProjectUrl>
     <RepositoryUrl>https://github.com/ellisnet/CodeBrix.Audio.Android</RepositoryUrl>
@@ -109,7 +109,7 @@
     <!-- THE ONE PLACE the Core version lives. It must be a PUBLISHED version on nuget.org whenever this
          package is published; the test csproj carries the same number (the sample consumes the packed
          Android package and gets Core transitively). -->
-    <PackageReference Include="CodeBrix.Audio.Core.MitLicenseForever" Version="1.0.340.1106" />
+    <PackageReference Include="CodeBrix.Audio.Core.MitLicenseForever" Version="1.0.340.1438" />
   </ItemGroup>
 
   <ItemGroup>

@@ -6,11 +6,16 @@ using System.Threading;
 using CodeBrix.Audio.Android;
 using CodeBrix.Audio.Engine.Abstracts;
 using CodeBrix.Audio.Engine.Abstracts.Devices;
+using CodeBrix.Audio.Engine.Acoustics;
 using CodeBrix.Audio.Engine.Components;
 using CodeBrix.Audio.Engine.Providers;
+using CodeBrix.Audio.Engine.Structs;
 using CodeBrix.Audio.ModestSynth;
 using CodeBrix.Audio.Opus;
+using CodeBrix.Audio.Spatial;
+using CodeBrix.Audio.Spatial.Motion;
 using CodeBrix.Audio.Wave;
+using CodeBrix.Audio.Wave.SampleProviders;
 using global::Android.App;
 using global::Android.Content.PM;
 using global::Android.Media;
@@ -54,6 +59,8 @@ public sealed class MainActivity : Activity
         AddButton(panel, "ModestSynth: 1 voice", () => PlaySynth(1));
         AddButton(panel, "ModestSynth: 32 voices", () => PlaySynth(32));
         AddButton(panel, "ModestSynth: 128 voices", () => PlaySynth(128));
+        AddButton(panel, "Spatial: sound circling your head (headphones)", () => PlaySpatial(null));
+        AddButton(panel, "Spatial: the same, inside a car", () => PlaySpatial(AcousticLocations.CarInterior));
         foreach (string extension in new[] { "wav", "mp3", "flac", "ogg", "opus" })
         {
             string codec = extension;
@@ -68,7 +75,9 @@ public sealed class MainActivity : Activity
         AddButton(panel, "Refresh audio / MIDI devices", ListDevices);
         AddButton(panel, "List packet codecs (Core + add-ons)", ListPacketCodecs);
         AddButton(panel, "Stop all", StopAll);
-        var scroll = new ScrollView(this); scroll.AddView(panel); SetContentView(scroll);
+        // Android 15 and later draw an app targeting API 35+ edge to edge, under the status and title bars;
+        // fitting the system windows pads the content back below them (no padding where nothing overlaps).
+        var scroll = new ScrollView(this); scroll.SetFitsSystemWindows(true); scroll.AddView(panel); SetContentView(scroll);
         _timer = new Timer(_ => RunOnUiThread(UpdateMetrics), null, 500, 500);
     }
     private void AddButton(LinearLayout panel, string text, Action action)
@@ -98,6 +107,20 @@ public sealed class MainActivity : Activity
     {
         ReplaceVoice(new SynthVoice(_engine, voices));
         _status.Text = $"ModestSynth: {voices} simultaneous voices. Watch callback time, allocations and underruns.";
+    }
+    private void PlaySpatial(AcousticLocation location)
+    {
+        // Spatial sound and acoustic locations are CodeBrix.Audio.Core features with nothing Android-specific:
+        // nothing to register. The scene renders binaural stereo for headphones; here it is read straight into
+        // the engine device's mixer, so the metrics panel measures its cost.
+        var options = location == null ? new SpatialSceneOptions() : new SpatialSceneOptions { Location = location };
+        var scene = new SpatialScene(AudioFormat.DvdHq.SampleRate, options);
+        var noise = new SignalGenerator(scene.SampleRate, 1) { Type = SignalGeneratorType.Pink, Gain = 0.15 };
+        scene.AddEmitter(noise, new SpatialEmitterOptions { Motion = OrbitMotion.AroundListener(radius: 1.5f, secondsPerTurn: 6f) });
+        ReplaceVoice(new SceneVoice(_engine, scene));
+        _status.Text = location == null
+            ? "Spatial: pink noise circling your head, once every 6 seconds. Listen on headphones."
+            : $"Spatial: the same scene in the \"{location.Name}\" location. Listen on headphones.";
     }
     private void PlayFixture(string codec)
     {
@@ -169,9 +192,14 @@ public sealed class MainActivity : Activity
     }
     private void ListDevices()
     {
+        // Android shows a Bluetooth device's full address only to an application holding BLUETOOTH_CONNECT;
+        // without it DeviceInfo.BluetoothAddress stays empty. Ask once; the next refresh shows the result.
+        if (CheckSelfPermission(global::Android.Manifest.Permission.BluetoothConnect) != Permission.Granted)
+            RequestPermissions([global::Android.Manifest.Permission.BluetoothConnect], 2);
         _engine.UpdateAudioDevicesInfo(); _engine.UpdateMidiDevicesInfo();
-        _status.Text = "Outputs: " + string.Join(", ", _engine.PlaybackDevices.Select(d => d.Name))
-            + "\nInputs: " + string.Join(", ", _engine.CaptureDevices.Select(d => d.Name))
+        static string Describe(DeviceInfo d) => d.BluetoothAddress.Length > 0 ? $"{d.Name} [{d.BluetoothAddress}]" : d.Name;
+        _status.Text = "Outputs: " + string.Join(", ", _engine.PlaybackDevices.Select(Describe))
+            + "\nInputs: " + string.Join(", ", _engine.CaptureDevices.Select(Describe))
             + "\nMIDI inputs: " + string.Join(", ", _engine.MidiInputDevices.Select(d => d.Name))
             + "\nMIDI outputs: " + string.Join(", ", _engine.MidiOutputDevices.Select(d => d.Name));
     }
@@ -208,6 +236,17 @@ public sealed class MainActivity : Activity
     {
         _timer?.Dispose(); _engine.Dispose(); _voice?.Dispose(); _focus.Dispose();
         CodeBrix.Audio.Wave.SharedAudioOutput.Shutdown(); base.OnDestroy();
+    }
+
+    private sealed class SceneVoice : SoundComponent
+    {
+        private readonly SpatialScene _scene;
+        internal SceneVoice(AudioEngine engine, SpatialScene scene) : base(engine, AudioFormat.DvdHq) => _scene = scene;
+        protected override void GenerateAudio(Span<float> buffer, int channels)
+        {
+            int read = _scene.Read(buffer);
+            buffer[read..].Clear();
+        }
     }
 
     private sealed class SynthVoice : SoundComponent

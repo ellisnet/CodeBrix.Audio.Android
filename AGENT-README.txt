@@ -7,7 +7,7 @@ CodeBrix.Audio.Android.ApacheLicenseForever NuGet package
 OVERVIEW
 ========
 CodeBrix.Audio.Android is the ANDROID PLATFORM PACKAGE for CodeBrix.Audio. It
-targets .NET 10 for Android, on Android 13 (API level 33) and newer, for ARM64
+targets .NET 11 for Android, on Android 13 (API level 33) and newer, for ARM64
 and x64 devices.
 
 CodeBrix.Audio's managed audio library and engine ship in
@@ -68,7 +68,7 @@ NAMESPACE is simply "CodeBrix.Audio.Android" (no suffix).
   Depends on:     CodeBrix.Audio.Core.MitLicenseForever (pulled in
                   automatically; the current package pins the Core version it
                   was built against, so do not pin Core yourself)
-  Target:         .NET 10 for Android; the consuming project must be an Android
+  Target:         .NET 11 for Android; the consuming project must be an Android
                   APPLICATION or Android class-library project. A plain net10.0
                   project cannot reference this package.
   Android:        API level 33 (Android 13) or newer at run time.
@@ -89,8 +89,12 @@ on desktop - there is no Android variant of these add-ons:
 
   CodeBrix.Audio.ModestSynth.MitLicenseForever   synthesis and instruments
   CodeBrix.Audio.Opus.BsdLicenseForever          Opus decoding and encoding
+  CodeBrix.Audio.Sofa.MitLicenseForever          measured head models (SOFA
+                                                 files) for spatial sound
 
-These depend on Core only and are registered with their own Register() calls.
+These depend on Core only. ModestSynth and Opus are registered with their own
+Register() calls; the Sofa add-on needs none (see SPATIAL (3D) SOUND AND
+ACOUSTIC LOCATIONS).
 For the ModestSynthGm instrument library, call
 GeneralMidiInstrumentLibrary.Register(). For Opus, call CodeBrixAudioOpus
 .Register() before loading an Opus file.
@@ -282,11 +286,19 @@ is available; this section lists what THIS engine adds or specialises.
   override void UpdateAudioDevicesInfo()
       Refreshes PlaybackDevices and CaptureDevices (DeviceInfo[] on the base
       class). Each list starts with a "System default" entry, Id 0, IsDefault
-      true, followed by Android's hardware device ids and product names.
-      Every hardware entry carries OsDeviceId (Android's AudioDeviceInfo id in
-      decimal) and OsDeviceIdBackend "android"; the "System default" entry
-      carries null for both (see CAPTURE TIMESTAMPS AND OPERATING-SYSTEM
-      DEVICE IDS). SupportedDataFormats is EMPTY for every entry - an Android route's
+      true, followed by the hardware devices Android reports, keyed by
+      Android's device id. Devices an ordinary application cannot open are
+      left out: the telephony uplink and downlink, the remote submix, the echo
+      reference and the FM / TV tuners (opening one fails with Oboe error
+      -896). Names come from the device type - "Built-in speaker",
+      "Built-in microphone", "Wired headphones" - with the product name added
+      for external devices ("Bluetooth: WH-1000XM5", "USB headset: ...");
+      entries that would share a name get their address ("Built-in
+      microphone (back)") or a number. Every hardware entry carries OsDeviceId
+      (Android's AudioDeviceInfo id in decimal), OsDeviceIdBackend "android"
+      and its hardware identity; the "System default" entry carries none of
+      them (see CAPTURE TIMESTAMPS AND OPERATING-SYSTEM DEVICE IDS).
+      SupportedDataFormats is EMPTY for every entry - an Android route's
       advertised formats do not describe what the stream can negotiate, so
       ask for the format you want and let the stream convert.
 
@@ -534,6 +546,44 @@ is what they mean on Android.
       (AudioDevicesChanged) and match again. DeviceInfo.Id holds the same
       number, as the value the engine opens.
 
+  DeviceInfo.Transport / UsbVendorId / UsbProductId / UsbSerialNumber /
+  HardwarePath (the hardware identity)
+      Transport comes from the Android device type: Usb for USB devices,
+      headsets and accessories; Bluetooth for Bluetooth (classic and LE)
+      devices and hearing aids; Other for the device's own built-in and wired
+      audio (speaker, earpiece, microphones, headset jack, line, HDMI, dock);
+      Unknown for network audio, audio buses and types Android adds later.
+      A USB entry also carries the USB vendor and product id of the attached
+      USB audio device it belongs to - Android's AudioDeviceInfo has no USB
+      ids, so they come from UsbManager: the USB device whose product name
+      appears in the audio device's name, or else the only USB audio device
+      attached. When that is ambiguous (two USB audio devices, neither named)
+      the ids stay null, so FindByUsbId and IsUsbDevice never pick the wrong
+      device. UsbSerialNumber is filled only for a USB device the application
+      already holds USB permission for (Android refuses the serial number
+      otherwise); it is empty for the rest. HardwarePath is always empty on
+      Android: an application has no stable device-tree location for audio
+      hardware.
+
+  DeviceInfo.BluetoothAddress (Bluetooth entries)
+      A Bluetooth entry carries the device's Bluetooth address
+      ("C8:7B:23:09:CF:26") when the application holds the
+      android.permission.BLUETOOTH_CONNECT runtime permission (declare it in
+      the manifest and request it). Without it Android reports a masked
+      address ("XX:XX:XX:XX:CF:26"), which is never stored: BluetoothAddress
+      is then empty, and Transport = Bluetooth and the name still identify
+      the entry. The address stays the same across reconnects while the
+      Android device id does not, so it is the value to remember for "my
+      headphones":
+          engine.UpdateAudioDevicesInfo();
+          DeviceInfo? headphones =
+              engine.PlaybackDevices.FindByBluetoothAddress(savedAddress);
+      A headset is listed twice for output (the media route and the call-
+      audio route, "Bluetooth headset (call audio): ...") and once for input,
+      all with the same address; FindByBluetoothAddress returns the first in
+      list order. A permission granted while the application runs was seen
+      to take effect only after the application restarted.
+
   OnAudioCaptured / LastCaptureTimestamp (AudioCaptureTimestamp)
       Every capture device this package opens - InitializeCaptureDevice, the
       capture half of InitializeFullDuplexDevice, and MediaProjection playback
@@ -560,6 +610,74 @@ is what they mean on Android.
       default route. SwitchDevice returns a NEW device, whose timeline starts
       at frame 0. The two streams of a full-duplex device keep independent
       clocks.
+
+--------------------------------------------------------------------------------
+SPATIAL (3D) SOUND AND ACOUSTIC LOCATIONS
+--------------------------------------------------------------------------------
+Spatial sound (SpatialScene, emitters, motions, head models, Ambisonics,
+surround to headphones) and acoustic locations (the built-in places - rooms,
+halls, "Car interior", the heard-from-inside places such as InsideClosedCar -
+and locations made from a room description or a recorded impulse response)
+are CodeBrix.Audio.Core features, documented in the CodeBrix.Audio guide
+("SPATIAL (3D) SOUND", "ACOUSTIC LOCATIONS"). They are managed code with
+nothing platform-specific, so they work on Android exactly as on desktop:
+there is NOTHING TO REGISTER and nothing this package adds. After
+CodeBrixAndroidAudio.Initialize(this), a headphone scene plays through the
+shared output:
+
+    using System.Numerics;
+    using CodeBrix.Audio.Engine.Acoustics;
+    using CodeBrix.Audio.Spatial;
+    using CodeBrix.Audio.Spatial.Motion;
+    using CodeBrix.Audio.Wave.SampleProviders;   // SignalGenerator
+
+    var scene = SpatialScene.CreateForSharedOutput(new SpatialSceneOptions
+        { Location = AcousticLocations.CarInterior });   // or leave it dry
+    var tone = new SignalGenerator(scene.SampleRate, 1) { Frequency = 440, Gain = 0.2 };
+    scene.AddEmitter(tone, new SpatialEmitterOptions
+        { Motion = OrbitMotion.AroundListener(radius: 2f, secondsPerTurn: 4f) });
+    var player = scene.Play();      // dispose (or Stop) it to stop
+
+What is different on Android is only where files come from and how many
+channels a device takes:
+
+  FILES FROM THE APK. A SOFA head model (the Sofa add-on), a recorded impulse
+      response for a location, or a recording to place in the scene is
+      packaged as an ANDROID ASSET, and an asset is not a file. Two ways in:
+        - AndroidPackagedAssets.Materialize(assetPath) copies it out once per
+          installed build and returns a path, for the path-taking calls:
+              string path = AndroidPackagedAssets.Materialize("hrtf/head.sofa");
+              scene.Hrtf = SofaHrtf.Load(path);
+              var ir = ImpulseResponseFile.Load(
+                  AndroidPackagedAssets.Materialize("rooms/hall-ir.wav"));
+              scene.Location = AcousticLocation.FromImpulseResponse("Hall", ir);
+        - Or copy the asset stream into memory first. An Android asset stream
+          CANNOT SEEK, and SofaHrtf.Load(Stream) / SofaFile.Open(Stream) need
+          a seekable stream, so hand them a MemoryStream:
+              using var asset = Assets.Open("hrtf/head.sofa");
+              var memory = new MemoryStream(); asset.CopyTo(memory);
+              memory.Position = 0;
+              scene.Hrtf = SofaHrtf.Load(memory);
+          SampleBuffer.FromStream(stream, "wav") loads a recording the same way.
+      Load files on a background thread, never inside an audio callback.
+
+  CHANNELS. The headphone modes (the default binaural mode and Ambisonics to
+      headphones) are stereo and play through the shared output as above. The
+      Speakers mode renders one channel per loudspeaker; the shared output is
+      mono or stereo on every platform, so a multichannel scene needs an
+      engine-level device opened with the layout's channel count, as on
+      desktop (AndroidAudioEngine.InitializePlaybackDevice with that
+      AudioFormat, and a SoundComponent that reads the scene into the device's
+      MasterMixer). AndroidAudioEngine opens AT MOST 8 CHANNELS, so layouts up
+      to 7.1 can be opened and 5.1.4 / 7.1.4 (10 and 12 channels) cannot; the
+      device and Android's routing decide what is actually reproduced.
+
+  COST. The scene renders in steady state without allocating or locking, as on
+  desktop; a location built from a long impulse response convolves, which
+  costs noticeably more CPU than the built-in reverb. Measure on the target
+  device with IAndroidAudioDevice.GetDiagnostics() (longest callback time,
+  underruns) before shipping a heavy scene.
+
 
 --------------------------------------------------------------------------------
 THREADING
@@ -1161,7 +1279,10 @@ the test project covers what can run on a development machine.
                             AndroidAudioFocus with a FocusChanged handler,
                             native-codec and Opus file playback decoded BEFORE
                             playback, seek and pause / resume, synthesis
-                            workloads at 1 / 32 / 128 voices, stepping through
+                            workloads at 1 / 32 / 128 voices, a spatial scene
+                            (a sound circling the listener's head, dry and in
+                            the Car interior location) read into an engine
+                            device through a SoundComponent, stepping through
                             output routes with SwitchDevice, the RECORD_AUDIO
                             runtime grant and microphone record / replay,
                             audio and MIDI enumeration, a diagnostics panel
@@ -1182,9 +1303,10 @@ the test project covers what can run on a development machine.
                             copy, and the per-install stamp.
   AndroidDeviceInfosTests.cs
                             The DeviceInfo entries the engine reports: the
-                            "System default" entry without an OS id, and
-                            OsDeviceId / OsDeviceIdBackend on every hardware
-                            entry, formatted culture-invariantly.
+                            "System default" entry without an OS id, the
+                            device types left out, the names, OsDeviceId /
+                            OsDeviceIdBackend formatted culture-invariantly,
+                            Transport, and the USB identity matching.
   AndroidCaptureDeviceBaseTests.cs
                             How a captured buffer reaches Core's stamping: the
                             backend's own arrival time, frame-contiguous
@@ -1216,6 +1338,8 @@ QUICK REFERENCE CARD
             .UpdateAudioDevicesInfo()  .PlaybackDevices  .CaptureDevices
               DeviceInfo.OsDeviceId = AudioDeviceInfo id ("27"),
               .OsDeviceIdBackend = "android"; both null on "System default"
+              .Transport, .UsbVendorId/.UsbProductId (USB entries)
+              telephony / remote submix / echo reference / tuners left out
             .AudioDevicesChanged (main thread)   .LastBackendError
             .UpdateMidiDevicesInfo()  .MidiInputDevices  .MidiOutputDevices
             .CreateDecoder(stream, "wav"|"mp3"|"flac"|"ogg", format)

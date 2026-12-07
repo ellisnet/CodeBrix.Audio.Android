@@ -165,8 +165,8 @@ No csproj in the repository sets Nullable or ImplicitUsings.
 
 BUILDING
 ========
-Managed build (needs the .NET 10 Android workload, an Android SDK with the
-API 36 platform, and a JDK the workload accepts):
+Managed build (needs the .NET 11 Android workload, an Android SDK with the
+API 37 platform, and a JDK the workload accepts):
 
     dotnet build src/CodeBrix.Audio.Android/CodeBrix.Audio.Android.csproj \
         -c Release
@@ -582,6 +582,25 @@ NOTES
   - SupportedDataFormats is EMPTY for every DeviceInfo on purpose: Android's
     advertised route formats do not describe what an Oboe stream can
     negotiate, and reporting them would mislead callers into probing.
+  - The device lists leave out the device types an ordinary application
+    cannot open (AndroidDeviceInfos.IsApplicationUsable). TYPE_TELEPHONY (both
+    directions) and TYPE_REMOTE_SUBMIX (capture) were seen failing with Oboe
+    error -896 ("permission denied" from the audio policy) on a Galaxy Tab S8
+    (Android 16) and an Android 13 x86_64 device; TYPE_ECHO_REFERENCE and the
+    FM / TV tuners are capture sources Android reserves for system apps.
+    Entries are named by type, not by AudioDeviceInfo.getProductName() alone,
+    because for built-in devices that is the phone or tablet's model name and
+    every entry would read the same.
+  - Hardware identity: Transport is mapped from the device type; USB ids come
+    from UsbManager (AudioDeviceInfo has none) and are matched to an audio
+    entry by product name, or as the only attached USB audio device - never
+    guessed when ambiguous. The serial number is read only with USB
+    permission already granted. HardwarePath stays empty on Android.
+    BluetoothAddress is AudioDeviceInfo.getAddress() of a Bluetooth entry,
+    handed to Core's DeviceInfo.BluetoothAddress, which normalises it and
+    drops the masked form Android gives without BLUETOOTH_CONNECT. Seen on
+    the Galaxy Tab S8 (Android 16): masked without the permission, full with
+    it, and still masked after a runtime grant until the app restarted.
   - Toolchain the committed binaries were built with: recorded in
     native/BUILD-PROVENANCE.txt (NDK release, API level, configuration). The
     default NDK path in tools/build-native.sh names that release; when the

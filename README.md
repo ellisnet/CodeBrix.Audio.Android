@@ -1,6 +1,6 @@
 # CodeBrix.Audio.Android
 
-The Android platform package for [CodeBrix.Audio](https://github.com/ellisnet/CodeBrix.Audio): device playback and capture through Android's native low-latency audio path, native WAV, MP3, FLAC and Ogg Vorbis codecs, audio-focus and device-change helpers, MIDI 1.0 ports, and one-call extraction of packaged sample libraries out of the APK, for the shared managed audio engine that ships in CodeBrix.Audio.Core. CodeBrix.Audio.Android is provided as a .NET 10 for Android library and associated `CodeBrix.Audio.Android.ApacheLicenseForever` NuGet package.
+The Android platform package for [CodeBrix.Audio](https://github.com/ellisnet/CodeBrix.Audio): device playback and capture through Android's native low-latency audio path, native WAV, MP3, FLAC and Ogg Vorbis codecs, audio-focus and device-change helpers, MIDI 1.0 ports, and one-call extraction of packaged sample libraries out of the APK, for the shared managed audio engine that ships in CodeBrix.Audio.Core. CodeBrix.Audio.Android is provided as a .NET 11 for Android library and associated `CodeBrix.Audio.Android.ApacheLicenseForever` NuGet package.
 
 CodeBrix.Audio.Android supports applications and assemblies that target Microsoft .NET version 10.0 and later.
 Microsoft .NET version 10.0 is a Long-Term Supported (LTS) version of .NET, and was released on Nov 11, 2025; and will be actively supported by Microsoft until Nov 14, 2028.
@@ -23,7 +23,7 @@ The package pulls in the following automatically; no version pinning is needed i
 
 * `CodeBrix.Audio.Core.MitLicenseForever` - the shared managed audio library and engine (the `CodeBrix.Audio` and `CodeBrix.Audio.Engine` assemblies) that this package supplies the Android devices and native codecs for.
 
-This is the Android counterpart of `CodeBrix.Audio.MitLicenseForever`, the desktop platform package: an Android application references this package *instead of* that one, and every existing CodeBrix.Audio API - playback, mixing, sample providers, effects, metadata, MIDI files, synthesis and the file readers and writers - works unchanged. The optional add-ons, `CodeBrix.Audio.ModestSynth.MitLicenseForever` and `CodeBrix.Audio.Opus.BsdLicenseForever`, depend on Core only and work with this package as they do on desktop; there is no Android variant of either.
+This is the Android counterpart of `CodeBrix.Audio.MitLicenseForever`, the desktop platform package: an Android application references this package *instead of* that one, and every existing CodeBrix.Audio API - playback, mixing, sample providers, effects, metadata, MIDI files, synthesis and the file readers and writers - works unchanged. The optional add-ons, `CodeBrix.Audio.ModestSynth.MitLicenseForever`, `CodeBrix.Audio.Opus.BsdLicenseForever` and `CodeBrix.Audio.Sofa.MitLicenseForever`, depend on Core only and work with this package as they do on desktop; there is no Android variant of any of them.
 
 ## CodeBrix.Audio.Android supports:
 
@@ -32,12 +32,14 @@ This is the Android counterpart of `CodeBrix.Audio.MitLicenseForever`, the deskt
 * Native decoding of WAV, MP3, FLAC and Ogg Vorbis, and native WAV encoding, through the same codec seam the desktop package uses; managed codecs and the Opus add-on plug in exactly as they do on desktop
 * Microphone capture, once the application holds the `RECORD_AUDIO` permission, with every captured buffer timestamped on the `Stopwatch` clock (`CLOCK_MONOTONIC` on Android) through the shared engine's `OnAudioCaptured` event and `LastCaptureTimestamp` property
 * Android's own device id on every enumerated device, as `DeviceInfo.OsDeviceId` with `OsDeviceIdBackend` `"android"`, for matching a device learned from another Android API
+* Device lists that leave out the routes an application cannot open, name each entry by its type, and carry each device's hardware identity: how it is attached (`DeviceInfo.Transport`), the USB vendor and product id of a USB device, and the Bluetooth address of a Bluetooth device when the application holds `BLUETOOTH_CONNECT` - the value to remember for "my headphones" across reconnects
 * Capture of other applications' playback through an application-owned `MediaProjection`, subject to Android's capture policy
 * `AndroidDeviceConfig` for the stream options Android exposes: exclusive low-latency access, buffer size in hardware bursts, playback usage, capture preset, and automatic recovery of a disconnected stream on the default route
 * `AndroidAudioFocus`, an explicit request / abandon helper with a focus-change event the application reacts to
 * An `AudioDevicesChanged` event and refreshed device lists when routes are plugged or unplugged
 * Per-device diagnostics through `IAndroidAudioDevice.GetDiagnostics()`: callback count, underruns, burst and buffer sizes, the selected device, native and managed errors, and the allocations and longest time observed inside callbacks
 * MIDI 1.0 byte-stream input and output ports (USB, virtual and paired Bluetooth devices) through the engine's shared MIDI API, with running status, fragmented SysEx and interleaved real-time messages handled
+* Spatial (3D) sound and acoustic locations from CodeBrix.Audio.Core - a headphone scene with moving sound sources, a listener inside a room, a car interior or another built-in place - with nothing to register; SOFA head models and recorded impulse responses packaged as assets load through `AndroidPackagedAssets` or a `MemoryStream`, and speaker layouts of up to eight channels open on an engine-level device
 * `AndroidPackagedAssets`, which copies a file or folder packaged as an Android asset out of the APK into private storage once per installed build and returns its path - the bridge between sample-library packages that deliver a SoundFont, SFZ or Decent Sampler folder as files and an APK that holds them only as assets
 * ARM64 and x64 devices, with 16 KB memory pages supported by the native libraries
 

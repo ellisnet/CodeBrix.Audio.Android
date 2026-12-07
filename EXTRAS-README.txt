@@ -25,11 +25,14 @@ samples/AudioDiagnostics/ - the physical-device diagnostics application
     package on a real phone or tablet: native-codec file playback (WAV, MP3,
     FLAC, Ogg Vorbis) plus Opus through the CodeBrix.Audio.Opus add-on, seek to
     start, pause/resume, ModestSynth workloads at 1, 32 and 128 simultaneous
-    voices, extracting a packaged asset out of the APK with
+    voices, a spatial (3D) scene - pink noise circling the listener's head,
+    for headphones, dry and inside the "Car interior" acoustic location -
+    extracting a packaged asset out of the APK with
     AndroidPackagedAssets and playing it by path (the route a packaged sample
     library takes), stepping through the output routes, microphone recording (up
     to ten seconds) and replay, audio-focus handling, and audio / MIDI device
-    enumeration. A timer refreshes a metrics panel from
+    enumeration (it asks for BLUETOOTH_CONNECT so Bluetooth entries show their
+    address). A timer refreshes a metrics panel from
     IAndroidAudioDevice.GetDiagnostics() twice a second: callback count,
     underruns, burst and buffer sizes, the longest callback, bytes allocated
     inside callbacks, GC counts and the last native or backend error. It pauses
@@ -45,13 +48,12 @@ samples/AudioDiagnostics/ - the physical-device diagnostics application
     overridden on the command line.
 
   HOW TO BUILD IT
-    Against the published package on nuget.org (name a published version; the
-    csproj default is a locally packed build that nuget.org does not carry):
+    Against the published package on nuget.org (the csproj default names a
+    published version; pass -p:AndroidAudioVersion= to test another one):
 
-        dotnet build samples/AudioDiagnostics/AudioDiagnostics.csproj -c Debug \
-          -p:AndroidAudioVersion=<published-version>
+        dotnet build samples/AudioDiagnostics/AudioDiagnostics.csproj -c Debug
         dotnet build samples/AudioDiagnostics/AudioDiagnostics.csproj \
-            -c Release --no-restore -p:AndroidAudioVersion=<published-version>
+            -c Release --no-restore
 
     Against a locally packed package - build the library first (its bin/Release
     holds the .nupkg) or run tools/build-local.sh, then point restore at that
@@ -67,7 +69,7 @@ samples/AudioDiagnostics/ - the physical-device diagnostics application
     local testing only, never store publication.
 
   PREREQUISITES (installed by YOU - nothing here installs anything)
-    The .NET 10 Android workload, an Android SDK with API 36 platform and
+    The .NET 11 Android workload, an Android SDK with API 37 platform and
     build tools, and a JDK the workload accepts. The csproj picks up the SDK
     under $HOME/Android/Sdk and the distribution's JDK 21 when they exist; set
     -p:AndroidSdkDirectory / -p:JavaSdkDirectory or ANDROID_HOME / JAVA_HOME

@@ -23,8 +23,8 @@
   <ItemGroup>
     <!-- Deliberately test the packed Android artifact, including its native AAR. -->
     <PackageReference Include="CodeBrix.Audio.Android.ApacheLicenseForever" Version="$(AndroidAudioVersion)" />
-    <PackageReference Include="CodeBrix.Audio.ModestSynth.MitLicenseForever" Version="1.0.340.1106" />
-    <PackageReference Include="CodeBrix.Audio.Opus.BsdLicenseForever" Version="1.0.290.960" />
+    <PackageReference Include="CodeBrix.Audio.ModestSynth.MitLicenseForever" Version="1.0.340.1438" />
+    <PackageReference Include="CodeBrix.Audio.Opus.BsdLicenseForever" Version="1.0.340.1342" />
     <AndroidAsset Include="../../tests/Assets/tone.*" Link="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
